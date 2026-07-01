@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>咖啡電商加入購物車提醒 APP</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap');
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #FAF6F0;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #F1ECE6;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #C4B5A5;
+      border-radius: 3px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #A38F7D;
+    }
+  </style>
+</head>
+<body class="text-[#3E2723] min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-[#3E2723] text-[#FAF6F0] py-5 px-6 shadow-md border-b-4 border-[#8D6E63]">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+      <div>
+        <div class="flex items-center gap-3">
+          <i data-lucide="coffee" class="text-[#D7CCC8] w-8 h-8"></i>
+          <h1 class="text-2xl md:text-3xl font-black tracking-wider">咖啡電商加入購物車提醒 APP</h1>
+        </div>
+        <p class="text-[#D7CCC8] text-sm mt-1 font-light">用 AI 產生未結帳提醒訊息，協助提升購物車轉換率（教學示範原型）</p>
+      </div>
+      <div class="flex items-center gap-2 bg-[#5D4037] px-4 py-2 rounded-lg border border-[#8D6E63] text-xs">
+        <span class="flex h-2 w-2 relative">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+        </span>
+        <span>AI Engine v2.5 Active</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace (3-column layout) -->
+  <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    
+    <!-- LEFT COLUMN: Product Selection (cols 3) -->
+    <section class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-[#EFEBE9] p-5 flex flex-col h-[calc(100vh-140px)] min-h-[600px] max-h-[900px]">
+      <div class="flex items-center gap-2 mb-4 pb-2 border-b border-[#F5F5F5]">
+        <i data-lucide="package" class="text-[#8D6E63]"></i>
+        <h2 class="text-lg font-bold">1. 選擇商品範本</h2>
+      </div>
+      
+      <!-- Product Quick Switch list -->
+      <div class="flex-grow overflow-y-auto custom-scrollbar pr-1 space-y-2" id="productList">
+        <!-- JS inserts items dynamically here -->
+      </div>
+
+      <!-- Current Selected Product Detail Card -->
+      <div class="mt-4 pt-4 border-t border-[#EFEBE9] bg-[#FAF6F0] p-4 rounded-xl flex flex-col" id="selectedProductCard">
+        <h3 class="font-bold text-[#5D4037] text-base mb-2 flex items-center justify-between">
+          <span id="pName" class="truncate mr-2">未選取商品</span>
+          <span id="pPrice" class="text-sm text-[#8D6E63] font-black shrink-0"></span>
+        </h3>
+        
+        <div class="text-xs space-y-2 overflow-y-auto max-h-[180px] pr-1 custom-scrollbar">
+          <div><span class="font-semibold text-[#8D6E63]">特色：</span><span id="pFeatures" class="text-[#4E342E]"></span></div>
+          <div><span class="font-semibold text-[#8D6E63]">優惠：</span><span id="pOffers" class="text-emerald-700 font-medium"></span></div>
+          <div><span class="font-semibold text-[#8D6E63]">配送：</span><span id="pDelivery" class="text-[#4E342E]"></span></div>
+          <div><span class="font-semibold text-[#8D6E63]">保存：</span><span id="pStorage" class="text-[#4E342E]"></span></div>
+          <div><span class="font-semibold text-[#8D6E63]">語氣：</span><span id="pTone" class="bg-[#D7CCC8] text-[#3E2723] px-1.5 py-0.5 rounded text-[10px] font-medium inline-block"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MIDDLE COLUMN: Scenario Settings (cols 3) -->
+    <section class="lg:col-span-3 bg-white rounded-2xl shadow-sm border border-[#EFEBE9] p-5 flex flex-col h-[calc(100vh-140px)] min-h-[600px] max-h-[900px] justify-between">
+      <div>
+        <div class="flex items-center gap-2 mb-4 pb-2 border-b border-[#F5F5F5]">
+          <i data-lucide="sliders" class="text-[#8D6E63]"></i>
+          <h2 class="text-lg font-bold">2. 顧客情境與設定</h2>
+        </div>
+
+        <form id="scenarioForm" class="space-y-4 text-sm">
+          <!-- Customer Name -->
+          <div>
+            <label class="block text-xs font-semibold text-[#5D4037] mb-1">顧客姓名 (選填)</label>
+            <div class="relative">
+              <i data-lucide="user" class="absolute left-3 top-2.5 w-4 h-4 text-gray-400"></i>
+              <input type="text" id="custName" placeholder="例如：書豪、雅婷" class="w-full pl-9 pr-3 py-2 border border-[#E0D8D0] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8D6E63] text-sm">
+            </div>
+          </div>
+
+          <!-- Time Elapsed -->
+          <div>
+            <label class="block text-xs font-semibold text-[#5D4037] mb-1">未結帳時間 (影響 AI 提醒策略)</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center justify-center p-2.5 border border-[#E0D8D0] rounded-xl cursor-pointer hover:bg-[#FBE9E7] transition-all" id="label-time-30">
+                <input type="radio" name="timeElapsed" value="30m" class="sr-only" checked>
+                <div class="text-center">
+                  <div class="font-bold text-xs">30 分鐘</div>
+                  <div class="text-[10px] text-gray-500">溫和挽回</div>
+                </div>
+              </label>
+              <label class="flex items-center justify-center p-2.5 border border-[#E0D8D0] rounded-xl cursor-pointer hover:bg-[#FBE9E7] transition-all" id="label-time-3h">
+                <input type="radio" name="timeElapsed" value="3h" class="sr-only">
+                <div class="text-center">
+                  <div class="font-bold text-xs">3 小時</div>
+                  <div class="text-[10px] text-gray-500">特色/FAQ</div>
+                </div>
+              </label>
+              <label class="flex items-center justify-center p-2.5 border border-[#E0D8D0] rounded-xl cursor-pointer hover:bg-[#FBE9E7] transition-all" id="label-time-24h">
+                <input type="radio" name="timeElapsed" value="24h" class="sr-only">
+                <div class="text-center">
+                  <div class="font-bold text-xs">24 小時</div>
+                  <div class="text-[10px] text-gray-500">免運促購</div>
+                </div>
+              </label>
+              <label class="flex items-center justify-center p-2.5 border border-[#E0D8D0] rounded-xl cursor-pointer hover:bg-[#FBE9E7] transition-all" id="label-time-48h">
+                <input type="radio" name="timeElapsed" value="48h" class="sr-only">
+                <div class="text-center">
+                  <div class="font-bold text-xs">48 小時</div>
+                  <div class="text-[10px] text-gray-500">最後關懷</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Channel -->
+          <div>
+            <label class="block text-xs font-semibold text-[#5D4037] mb-1">提醒渠道</label>
+            <div class="grid grid-cols-3 gap-1">
+              <button type="button" id="btnChannelLine" onclick="setChannel('LINE')" class="py-2 text-xs font-semibold rounded-lg border border-emerald-500 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 flex flex-col items-center justify-center gap-1">
+                <i data-lucide="message-square" class="w-4 h-4"></i>
+                LINE
+              </button>
+              <button type="button" id="btnChannelEmail" onclick="setChannel('Email')" class="py-2 text-xs font-semibold rounded-lg border border-[#E0D8D0] text-gray-600 hover:bg-[#FAF6F0] flex flex-col items-center justify-center gap-1">
+                <i data-lucide="mail" class="w-4 h-4"></i>
+                Email
+              </button>
+              <button type="button" id="btnChannelSms" onclick="setChannel('SMS')" class="py-2 text-xs font-semibold rounded-lg border border-[#E0D8D0] text-gray-600 hover:bg-[#FAF6F0] flex flex-col items-center justify-center gap-1">
+                <i data-lucide="smartphone" class="w-4 h-4"></i>
+                簡訊
+              </button>
+            </div>
+          </div>
+
+          <!-- Messaging Style -->
+          <div>
+            <label class="block text-xs font-semibold text-[#5D4037] mb-1">提醒風格</label>
+            <select id="msgStyle" class="w-full py-2 px-3 border border-[#E0D8D0] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8D6E63] text-sm bg-white">
+              <option value="gentle">🌱 溫和提醒風格</option>
+              <option value="features">💡 突顯商品特色/風味調性</option>
+              <option value="promo">🎉 優惠條件促購（嚴守資料限制）</option>
+              <option value="lastCall">⏰ 終期溫和通知（不施加焦慮壓力）</option>
+            </select>
+          </div>
+
+          <!-- Include Offers? -->
+          <div class="bg-[#EFEBE9] p-3 rounded-xl flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i data-lucide="gift" class="text-[#8D6E63] w-4 h-4"></i>
+              <div>
+                <p class="text-xs font-bold text-[#3E2723]">加入原廠優惠訊息</p>
+                <p class="text-[10px] text-gray-600">限用資料表中的折扣細節</p>
+              </div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="includePromo" class="sr-only peer" checked>
+              <div class="w-9 h-5 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#8D6E63]"></div>
+            </label>
+          </div>
+        </form>
+      </div>
+
+      <!-- Action Button -->
+      <button type="button" onclick="generateAICopywriting()" class="w-full bg-[#8D6E63] text-white py-3.5 px-4 rounded-xl font-bold text-sm shadow hover:bg-[#705349] active:scale-95 transition-all flex items-center justify-center gap-2 mt-4">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+        <span>產生 AI 提醒文案</span>
+      </button>
+    </section>
+
+    <!-- RIGHT COLUMN: Output & Simulator (cols 5) -->
+    <section class="lg:col-span-5 flex flex-col h-[calc(100vh-140px)] min-h-[600px] max-h-[900px] gap-4">
+      
+      <!-- Generated Outputs & Actions (Top half) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-[#EFEBE9] p-5 flex flex-col flex-[1.2]">
+        <div class="flex items-center justify-between pb-2 border-b border-[#F5F5F5] mb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="brain-circuit" class="text-violet-600"></i>
+            <h2 class="text-lg font-bold">3. AI 生成成果物</h2>
+          </div>
+          <span class="text-[10px] bg-violet-50 text-violet-700 border border-violet-200 px-2 py-0.5 rounded-full font-medium">100% 遵守原廠資料</span>
+        </div>
+
+        <!-- Copywriter tab structure -->
+        <div class="flex border-b border-[#F5F5F5] text-xs font-semibold overflow-x-auto gap-1">
+          <button onclick="switchTab('tabLine')" id="btnTabLine" class="px-3 py-2 text-[#8D6E63] border-b-2 border-[#8D6E63] outline-none">LINE</button>
+          <button onclick="switchTab('tabEmail')" id="btnTabEmail" class="px-3 py-2 text-gray-500 hover:text-[#8D6E63] outline-none">Email 標題 & 內文</button>
+          <button onclick="switchTab('tabSms')" id="btnTabSms" class="px-3 py-2 text-gray-500 hover:text-[#8D6E63] outline-none">簡訊</button>
+          <button onclick="switchTab('tabFaq')" id="btnTabFaq" class="px-3 py-2 text-gray-500 hover:text-[#8D6E63] outline-none">客服 FAQ 回覆</button>
+        </div>
+
+        <!-- Tab contents -->
+        <div class="flex-grow overflow-y-auto custom-scrollbar pt-3 text-sm space-y-3" id="tabContentArea">
+          <!-- LINE Tab -->
+          <div id="tabLine" class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-gray-500 font-medium">💬 LINE 簡短提醒訊息 (可直接複製)</span>
+              <button onclick="copyToClipboard('lineText', 'copyLineSuccess')" class="text-[#8D6E63] hover:text-[#5D4037] flex items-center gap-1 text-xs">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> <span id="copyLineSuccess">複製</span>
+              </button>
+            </div>
+            <textarea id="lineText" class="w-full h-24 p-2.5 bg-[#FAF6F0] rounded-xl border border-[#E0D8D0] text-xs resize-none focus:outline-none" readonly></textarea>
+          </div>
+
+          <!-- Email Tab -->
+          <div id="tabEmail" class="space-y-3 hidden">
+            <!-- Email Title -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-gray-500 font-medium">🏷️ Email 標題</span>
+                <button onclick="copyToClipboard('emailSubject', 'copySubjSuccess')" class="text-[#8D6E63] hover:text-[#5D4037] flex items-center gap-1 text-xs">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> <span id="copySubjSuccess">複製標題</span>
+                </button>
+              </div>
+              <input type="text" id="emailSubject" class="w-full p-2 bg-[#FAF6F0] rounded-lg border border-[#E0D8D0] text-xs focus:outline-none" readonly>
+            </div>
+            <!-- Email Body -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-gray-500 font-medium">📝 Email 內文</span>
+                <button onclick="copyToClipboard('emailBody', 'copyBodySuccess')" class="text-[#8D6E63] hover:text-[#5D4037] flex items-center gap-1 text-xs">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> <span id="copyBodySuccess">複製內文</span>
+                </button>
+              </div>
+              <textarea id="emailBody" class="w-full h-28 p-2.5 bg-[#FAF6F0] rounded-xl border border-[#E0D8D0] text-xs resize-none focus:outline-none" readonly></textarea>
+            </div>
+          </div>
+
+          <!-- SMS Tab -->
+          <div id="tabSms" class="space-y-2 hidden">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-gray-500 font-medium">📱 簡訊版本 (字數精簡，含明確呼籲)</span>
+              <button onclick="copyToClipboard('smsText', 'copySmsSuccess')" class="text-[#8D6E63] hover:text-[#5D4037] flex items-center gap-1 text-xs">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> <span id="copySmsSuccess">複製</span>
+              </button>
+            </div>
+            <textarea id="smsText" class="w-full h-24 p-2.5 bg-[#FAF6F0] rounded-xl border border-[#E0D8D0] text-xs resize-none focus:outline-none" readonly></textarea>
+          </div>
+
+          <!-- FAQ Tab -->
+          <div id="tabFaq" class="space-y-3 hidden">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-gray-500 font-medium">💬 客服備用回覆 / 應對策略</span>
+              <button onclick="copyToClipboard('faqSupportText', 'copyFaqSuccess')" class="text-[#8D6E63] hover:text-[#5D4037] flex items-center gap-1 text-xs">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> <span id="copyFaqSuccess">複製FAQ回覆</span>
+              </button>
+            </div>
+            <textarea id="faqSupportText" class="w-full h-32 p-2.5 bg-[#FAF6F0] rounded-xl border border-[#E0D8D0] text-xs resize-none focus:outline-none" readonly></textarea>
+          </div>
+        </div>
+
+        <!-- Regenerate / Quick Action buttons -->
+        <div class="flex justify-between items-center mt-3 pt-3 border-t border-[#F5F5F5] gap-2">
+          <span class="text-[10px] text-gray-400">點擊按鈕可快速導流、測試文案效果</span>
+          <button onclick="generateAICopywriting()" class="bg-[#EFEBE9] text-[#5D4037] hover:bg-[#D7CCC8] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
+            <i data-lucide="refresh-cw" class="w-3 h-3"></i> 重新產生文案
+          </button>
+        </div>
+      </div>
+
+      <!-- Realtime Simulator Display (Bottom half) -->
+      <div class="bg-[#FAF6F0] rounded-2xl shadow-sm border border-[#E0D8D0] p-4 flex flex-col flex-[1.3] overflow-hidden">
+        <div class="flex items-center justify-between pb-2 border-b border-[#E0D8D0] mb-2">
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="eye" class="text-blue-600 w-4 h-4"></i>
+            <span class="text-xs font-bold text-[#3E2723]">真實渠道實機預覽</span>
+          </div>
+          <span id="simulatorChannelBadge" class="text-[10px] font-bold text-white px-2 py-0.5 rounded-full bg-emerald-500">LINE PREVIEW</span>
+        </div>
+
+        <!-- Phone screen style / Mail client style simulator container -->
+        <div class="flex-grow flex items-center justify-center bg-gray-900 rounded-xl p-3 relative overflow-y-auto custom-scrollbar">
+          
+          <!-- LINE PREVIEW SKIN -->
+          <div id="previewLine" class="w-full max-w-[280px] bg-[#7494C0] rounded-2xl overflow-hidden shadow-lg border border-gray-700 font-sans text-xs hidden flex flex-col h-full max-h-[290px]">
+            <!-- Line Header -->
+            <div class="bg-[#2C3E50] text-white p-2 flex items-center gap-2">
+              <div class="w-5 h-5 rounded-full bg-[#8D6E63] flex items-center justify-center font-bold text-[9px] text-white">C</div>
+              <span class="font-bold tracking-wide">好咖啡電商</span>
+            </div>
+            <!-- Line Chat Area -->
+            <div class="flex-grow p-3 space-y-2 overflow-y-auto custom-scrollbar flex flex-col justify-end">
+              <div class="flex items-end gap-1.5">
+                <div class="w-6 h-6 rounded-full bg-[#8D6E63] shrink-0 flex items-center justify-center font-bold text-[10px] text-white">C</div>
+                <div class="bg-white text-black p-2.5 rounded-xl rounded-bl-none max-w-[80%] shadow-sm relative">
+                  <p id="simLineText" class="whitespace-pre-line text-[11px] leading-relaxed">哈囉！有想喝的咖啡嗎？您的經典配方豆還在購物車裡等您喔。☕️</p>
+                  <!-- CTA Button inside bubble -->
+                  <div class="mt-2 pt-2 border-t border-gray-100 flex justify-center">
+                    <a href="#" class="text-blue-600 font-bold hover:underline text-[10px] flex items-center gap-1">
+                      <i data-lucide="shopping-cart" class="w-3 h-3"></i> 回到購物車結帳
+                    </a>
+                  </div>
+                </div>
+                <span class="text-[9px] text-white opacity-85 shrink-0 self-end">下午 2:45</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- EMAIL PREVIEW SKIN -->
+          <div id="previewEmail" class="w-full bg-white rounded-xl shadow-lg border border-gray-200 text-xs hidden flex flex-col h-full max-h-[290px] overflow-hidden text-gray-800">
+            <!-- Email Client Header -->
+            <div class="bg-[#ECEFF1] p-2 border-b border-gray-300 flex flex-col gap-1 shrink-0">
+              <div class="flex items-center gap-1 text-[10px] text-gray-500">
+                <span class="bg-red-400 w-2.5 h-2.5 rounded-full"></span>
+                <span class="bg-yellow-400 w-2.5 h-2.5 rounded-full"></span>
+                <span class="bg-green-400 w-2.5 h-2.5 rounded-full"></span>
+                <span class="ml-2">收件匣 (好咖啡電商提醒)</span>
+              </div>
+              <div class="text-[11px] font-semibold flex items-center gap-1 mt-1">
+                <span class="text-gray-400">寄件人:</span> service@coffeelover.com.tw
+              </div>
+              <div class="text-[11px] font-bold flex items-center gap-1">
+                <span class="text-gray-400">主旨:</span> <span id="simEmailSubject" class="text-blue-800 font-bold truncate"></span>
+              </div>
+            </div>
+            <!-- Email Client Body -->
+            <div class="flex-grow p-4 overflow-y-auto custom-scrollbar bg-[#F9FBE7] flex flex-col justify-between">
+              <div>
+                <p id="simEmailBody" class="whitespace-pre-line text-[11px] leading-relaxed text-[#37474F]"></p>
+              </div>
+              <!-- CTA Button inside Email -->
+              <div class="mt-4 pb-2 text-center shrink-0">
+                <a href="#" class="inline-block bg-[#8D6E63] text-white px-5 py-2 rounded-lg font-bold hover:bg-[#705349] text-xs shadow">
+                  🛒 回到購物車，帶走新鮮烘焙
+                </a>
+                <p class="text-[9px] text-gray-400 mt-2">如果您有任何沖煮疑問，歡迎隨時回信與我們聊聊！</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- SMS PREVIEW SKIN -->
+          <div id="previewSms" class="w-full max-w-[280px] bg-[#E0E0E0] rounded-2xl overflow-hidden shadow-lg border border-gray-700 font-sans text-xs hidden flex flex-col h-full max-h-[290px]">
+            <!-- iOS/Android SMS style top -->
+            <div class="bg-white text-black py-2.5 px-3 border-b border-gray-200 text-center relative font-bold shrink-0">
+              <span class="text-[11px]">+886 987 654 321</span>
+              <div class="text-[9px] text-gray-400 font-normal">iMessage / 簡訊</div>
+            </div>
+            <!-- SMS chat bubble container -->
+            <div class="flex-grow p-3 space-y-2 overflow-y-auto custom-scrollbar flex flex-col justify-end">
+              <div class="bg-[#E5E5EA] text-black p-3 rounded-2xl rounded-bl-none max-w-[85%] shadow-sm self-start">
+                <p id="simSmsText" class="whitespace-pre-line text-[11px] leading-relaxed">您選購的頂級咖啡還在等你結帳唷。點擊連結完成：coffee.shop/cart</p>
+              </div>
+              <div class="text-[8px] text-gray-500 text-center mt-1">今天下午 2:45</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FAQ Decision Helper Matrix Table Panel -->
+  <section class="max-w-7xl w-full mx-auto p-4 md:p-6 mt-2">
+    <div class="bg-white rounded-2xl shadow-sm border border-[#EFEBE9] p-5">
+      <div class="flex items-center justify-between pb-3 border-b border-[#F5F5F5] mb-4">
+        <div class="flex items-center gap-2">
+          <i data-lucide="help-circle" class="text-orange-600"></i>
+          <div>
+            <h2 class="text-lg font-bold">🎯 客服輔助 FAQ 與人工介入決策矩陣</h2>
+            <p class="text-xs text-gray-500">協助第一線客服在面對顧客猶豫時，提供標準化與人性化解答</p>
+          </div>
+        </div>
+        <span class="text-xs bg-orange-50 text-orange-700 px-3 py-1 rounded-full border border-orange-200 font-semibold" id="faqMatchStatus">針對：中深焙經典配方咖啡豆</span>
+      </div>
+
+      <!-- Scrollable Table -->
+      <div class="overflow-x-auto rounded-xl border border-[#EFEBE9]">
+        <table class="w-full text-left border-collapse text-xs md:text-sm">
+          <thead>
+            <tr class="bg-[#FAF6F0] border-b border-[#EFEBE9] text-[#5D4037]">
+              <th class="p-3 font-bold w-1/4">顧客可能常問問題 (FAQ)</th>
+              <th class="p-3 font-bold w-1/3">AI 推薦應答 / 風味引導回覆</th>
+              <th class="p-3 font-bold text-center w-20">自動回覆</th>
+              <th class="p-3 font-bold text-center w-28">人工客服介入</th>
+              <th class="p-3 font-bold w-1/5">溫馨小叮嚀 / 保存小秘訣</th>
+            </tr>
+          </thead>
+          <tbody id="faqTableBody" class="divide-y divide-[#F5F5F5] text-gray-700">
+            <!-- Dynamically populated from data -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- AI Workflow Explanation -->
+  <section class="bg-[#3E2723] text-[#FAF6F0] py-10 px-6 mt-auto">
+    <div class="max-w-7xl mx-auto">
+      <h2 class="text-xl md:text-2xl font-bold tracking-wider mb-6 flex items-center gap-2">
+        <i data-lucide="info" class="text-[#D7CCC8]"></i>
+        AI 在此流程中可以協助什麼？
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="bg-[#5D4037] p-5 rounded-xl border border-[#8D6E63] hover:translate-y-[-2px] transition-all">
+          <div class="w-10 h-10 rounded-lg bg-[#8D6E63] flex items-center justify-center mb-3">
+            <i data-lucide="file-text" class="text-[#FAF6F0] w-5 h-5"></i>
+          </div>
+          <h3 class="font-bold text-sm mb-2 text-[#D7CCC8]">1. 根據商品資料精準產生</h3>
+          <p class="text-xs text-gray-300 leading-relaxed">
+            AI 智慧讀取預載的 10 筆官方商品特徵與優惠條件，精準生成符合原廠設定的文案。<b>嚴禁虛報優惠、價格與配送天數</b>，保障電商誠信。
+          </p>
+        </div>
+
+        <div class="bg-[#5D4037] p-5 rounded-xl border border-[#8D6E63] hover:translate-y-[-2px] transition-all">
+          <div class="w-10 h-10 rounded-lg bg-[#8D6E63] flex items-center justify-center mb-3">
+            <i data-lucide="clock" class="text-[#FAF6F0] w-5 h-5"></i>
+          </div>
+          <h3 class="font-bold text-sm mb-2 text-[#D7CCC8]">2. 依照時間精細調整語氣</h3>
+          <p class="text-xs text-gray-300 leading-relaxed">
+            根據未結帳時間(30分/3小時/24小時/48小時)自動轉化文案重心。從一開始的「單純提醒」逐步加入「風味優勢」與「原廠免運折扣」，最後則是「關懷與無壓再確認」。
+          </p>
+        </div>
+
+        <div class="bg-[#5D4037] p-5 rounded-xl border border-[#8D6E63] hover:translate-y-[-2px] transition-all">
+          <div class="w-10 h-10 rounded-lg bg-[#8D6E63] flex items-center justify-center mb-3">
+            <i data-lucide="help-circle" class="text-[#FAF6F0] w-5 h-5"></i>
+          </div>
+          <h3 class="font-bold text-sm mb-2 text-[#D7CCC8]">3. 整合 FAQ 降低顧客猶豫</h3>
+          <p class="text-xs text-gray-300 leading-relaxed">
+            系統會同步在下方列出商品對應的 FAQ 問題，配合 AI 標準回覆策略與人工客服介入判斷，解決消費者在酸度、沖煮、收貨期限上的最後一哩路疑問。
+          </p>
+        </div>
+
+        <div class="bg-[#5D4037] p-5 rounded-xl border border-[#8D6E63] hover:translate-y-[-2px] transition-all">
+          <div class="w-10 h-10 rounded-lg bg-[#8D6E63] flex items-center justify-center mb-3">
+            <i data-lucide="zap" class="text-[#FAF6F0] w-5 h-5"></i>
+          </div>
+          <h3 class="font-bold text-sm mb-2 text-[#D7CCC8]">4. 多渠道快速產出與轉換</h3>
+          <p class="text-xs text-gray-300 leading-relaxed">
+            一次產生 LINE 氣泡訊息、Email 以及超精簡簡訊，並附有相應實機預覽面板，幫助電商行銷團隊及客服人員在無縫操作下，即時複製分發。
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-8 pt-6 border-t border-[#5D4037] flex flex-col sm:flex-row justify-between items-center text-xs text-[#D7CCC8]">
+        <span>© 2026 咖啡電商教學系統. 本專案僅供 AI 顧客旅程優化教學示範使用。</span>
+        <div class="flex gap-4 mt-2 sm:mt-0">
+          <span class="hover:underline">繁體中文 (台灣) 專屬語音/文字調校</span>
+          <span>•</span>
+          <span class="hover:underline">隱私權政策與資料保密</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- JavaScript and Logic code -->
+  <script>
+    // Database from Word file
+    const coffeeProducts = [
+      {
+        id: 1,
+        name: "中深焙經典配方咖啡豆",
+        features: "低酸、堅果香、黑巧克力尾韻；適合日常黑咖啡與拿鐵",
+        price: "NT$450 / 半磅",
+        offers: "滿 999 免運；限時 9 折",
+        delivery: "2–3 個工作天出貨",
+        storage: "開封後建議 2–4 週內飲用",
+        faqs: [
+          { q: "酸不酸？", a: "這款是中深烘焙，幾乎不帶酸質，呈現出溫和飽滿的堅果香氣與黑巧克力般的甘甜尾韻，非常推薦給怕酸的您！" },
+          { q: "適合新手嗎？", a: "極度適合！它的寬容度很大，不論是使用濾紙手沖、美式咖啡機，還是摩卡壺，都能輕鬆泡出香醇好喝的風味。" },
+          { q: "可以做冰咖啡嗎？", a: "可以！它的中深焙厚實油脂感，加入冰塊後依舊保留飽滿香氣，也非常推薦加上鮮奶調配成拿鐵。" }
+        ],
+        tone: "親切、專業、不過度推銷",
+        st_match: "適合日常與辦公室新手，推薦直接與鮮奶搭配。"
+      },
+      {
+        id: 2,
+        name: "淺焙衣索比亞日曬咖啡豆",
+        features: "莓果香、花香、明亮果酸；適合喜歡層次感的顧客",
+        price: "NT$580 / 半磅",
+        offers: "第二件 95 折；會員點數 2 倍",
+        delivery: "接單後烘焙，約 3–5 個工作天出貨",
+        storage: "未開封 3 個月；開封後 2–3 週內飲用",
+        faqs: [
+          { q: "會不會太酸？", a: "這款咖啡帶有明亮活潑的莓果與花香調酸質，是精品咖啡界最經典的果酸，像熱水果茶一樣清新，若您喜歡清爽層次，絕對會愛上！" },
+          { q: "適合手沖嗎？", a: "非常適合！日曬淺焙豆最能透過手沖展現迷人的精緻香氣與甜感層次。" },
+          { q: "研磨度怎麼選？", a: "建議使用中度至中細研磨（類似細砂糖顆粒），使用約 90-92 度的水溫，最能帶出它的精緻果香。" }
+        ],
+        tone: "專業、清楚、引導式推薦",
+        st_match: "針對精品咖啡愛好者，強調烘焙新鮮度。"
+      },
+      {
+        id: 3,
+        name: "深焙義式拿鐵專用咖啡豆",
+        features: "濃郁可可、焦糖苦甜、厚實油脂感；適合牛奶飲品",
+        price: "NT$420 / 半磅",
+        offers: "滿 2 包折 NT$80；滿額免運",
+        delivery: "2–3 個工作天出貨",
+        storage: "避免高溫潮濕；開封後請密封保存",
+        faqs: [
+          { q: "適合義式機嗎？", a: "非常適合，這款正是為了義式濃縮（Espresso）的高壓萃取所設計，能完美萃取出濃郁的金黃油脂（Crema）。" },
+          { q: "加牛奶會不會被蓋過？", a: "完全不會！它擁有深沉的可可與焦糖苦甜，能與牛奶完美交融，即使做成冰拿鐵或燕麥奶拿鐵，咖啡香氣依然厚實立體。" }
+        ],
+        tone: "直接、穩定、強調適用情境",
+        st_match: "專為愛喝拿鐵與重焙者量身，提示促購雙包優惠。"
+      },
+      {
+        id: 4,
+        name: "冰釀冷萃濾掛咖啡包",
+        features: "低苦感、清爽、適合冷泡；單包即沖即飲",
+        price: "NT$360 / 10 入",
+        offers: "夏季限定 88 折；買 2 盒免運",
+        delivery: "1–2 個工作天出貨",
+        storage: "常溫陰涼保存；開封後請儘速使用",
+        faqs: [
+          { q: "可以冷泡多久？", a: "建議將咖啡包放入瓶中，加入冷水後放入冰箱冷藏浸泡 8 到 12 小時。時間到後將咖啡包取出，即可享用最滑順的冷萃咖啡。" },
+          { q: "需要熱水嗎？", a: "完全不需要！直接使用冷水或常溫水浸泡即可，是夏天最省力、不易出錯的萃取方式。" },
+          { q: "一包可泡多少水？", a: "推薦一包搭配 150ml 至 180ml 的水量，可以依個人口味喜好調整浸泡時間或水量。" }
+        ],
+        tone: "輕鬆、清爽、生活化",
+        st_match: "夏季主打，冷泡便利，推薦上班族、露營愛好者。"
+      },
+      {
+        id: 5,
+        name: "掛耳綜合體驗組",
+        features: "一次體驗淺焙、中焙、深焙；適合選味道與送禮",
+        price: "NT$399 / 12 入",
+        offers: "新客首購折 NT$50；滿 888 免運",
+        delivery: "2–3 個工作天出貨",
+        storage: "單包獨立包裝，避免陽光直射",
+        faqs: [
+          { q: "不知道要選哪款怎麼辦？", a: "這款體驗組就是為您設計的！內含淺、中、深焙的多種經典風味，您可以一邊飲用一邊紀錄最愛的調性，找出自己的咖啡偏好。" },
+          { q: "可以送禮嗎？", a: "非常適合，每包皆採精美獨立氮氣保鮮包裝，精裝外盒質感極佳，不管是探班還是佳節送禮都是最實用、體面的選擇。" }
+        ],
+        tone: "親切、降低選擇壓力",
+        st_match: "適合新手或尚未有明確口味偏好者，首購優惠極具誘因。"
+      },
+      {
+        id: 6,
+        name: "無咖啡因哥倫比亞咖啡豆",
+        features: "低咖啡因、焦糖甜感、柔和堅果調；適合晚間飲用",
+        price: "NT$520 / 半磅",
+        offers: "會員專屬 95 折；滿 999 免運",
+        delivery: "3–4 個工作天出貨",
+        storage: "開封後建議 2–4 週內飲用",
+        faqs: [
+          { q: "真的沒有咖啡因嗎？", a: "我們採用安全的天然甘蔗/水處理法進行去咖啡因程序，符合國家極低咖啡因標準（去除了 97% 以上的咖啡因），讓您喝得健康無負擔。" },
+          { q: "孕婦可以喝嗎？", a: "可以的，許多孕媽咪或哺乳期的媽媽都會選擇這款咖啡來解解咖啡癮。不過由於個人體質差異，若有疑慮建議諮詢您的醫師意見。" },
+          { q: "晚上喝會睡不著嗎？", a: "幾乎不會影響睡眠。柔和的堅果與焦糖香，非常適合作為晚餐後或深夜寫作時的無負擔熱飲。" }
+        ],
+        tone: "謹慎、清楚、不做醫療承諾",
+        st_match: "強調安全天然去咖啡因技術，給予孕婦、敏感體質者最安心的引導。"
+      },
+      {
+        id: 7,
+        name: "精品咖啡新手入門禮盒",
+        features: "含咖啡豆、濾掛包與沖煮小卡；適合第一次購買",
+        price: "NT$899 / 組",
+        offers: "贈送品牌提袋；滿額免運",
+        delivery: "3–5 個工作天出貨",
+        storage: "禮盒置於陰涼處；咖啡豆開封後密封保存",
+        faqs: [
+          { q: "新手需要買磨豆機嗎？", a: "不一定喔！這款禮盒除了咖啡豆，也貼心附贈了即沖即飲的濾掛包，並有詳細的沖煮教學小卡，讓您用最簡單的器具開啟美味第一步。" },
+          { q: "禮盒內容有哪些？", a: "禮盒包含我們精選的經典咖啡豆、方便的精品掛耳包、精美的品牌手提袋，以及新手必備的沖煮指南卡，不管是自用或送禮都非常完整。" }
+        ],
+        tone: "溫和、教學型、降低門檻",
+        st_match: "引導咖啡新生活，以教育式文案降低新手購買門檻。"
+      },
+      {
+        id: 8,
+        name: "辦公室大包量咖啡豆",
+        features: "穩定中焙、接受度高、適合多人共用與美式咖啡機",
+        price: "NT$1,280 / 1 公斤",
+        offers: "企業採購滿 3 包另享優惠",
+        delivery: "2–4 個工作天出貨",
+        storage: "建議分裝密封；避免頻繁開合大包裝",
+        faqs: [
+          { q: "適合辦公室機器嗎？", a: "非常適合！這款豆子在中焙下表現出極高的風味穩定性，不管是辦公室的全自動咖啡機、美式滴濾機，都能維持穩定的香濃風味。" },
+          { q: "一公斤可以喝多久？", a: "一公斤（約 2.2 磅）約可沖煮 50-60 杯普通大小（150ml-180ml）的咖啡，非常適合多人辦公室、家庭日常共用。" }
+        ],
+        tone: "專業、效率導向、重視穩定",
+        st_match: "針對行政、採購或重度辦公室用戶，強調高性價比與穩定出杯。"
+      },
+      {
+        id: 9,
+        name: "季節限定果香配方咖啡豆",
+        features: "柑橘、蜂蜜、茶感尾韻；適合喜歡清爽風味者",
+        price: "NT$620 / 半磅",
+        offers: "限量批次；滿 999 免運",
+        delivery: "接單後依批次出貨，約 3–5 個工作天",
+        storage: "建議於最佳賞味期內飲用；開封後密封",
+        faqs: [
+          { q: "會很酸嗎？", a: "它屬於北歐風格的輕快果香，前段帶有活潑的柑橘、檸檬草氣息，中段伴隨蜂蜜甜感，尾韻帶有優雅的東方美人茶茶感，是高雅清爽的酸甜感。" },
+          { q: "跟經典配方差在哪？", a: "經典配方偏向濃郁堅果與黑巧克力調，幾乎無酸、口感厚實；而這款季節限定則主打豐富的清新果香、花蜜甜感與清涼的茶感尾韻。" },
+          { q: "售完還會補貨嗎？", a: "這款使用的是產季限量、小批次精品生豆，售完即告結束，很難再追加一模一樣的配方比例，喜愛細緻風味的玩家建議及早入手。" }
+        ],
+        tone: "精緻、限定感、避免過度承諾",
+        st_match: "老饕專屬、強調限定感與小產區珍貴特質。"
+      },
+      {
+        id: 10,
+        name: "單品手沖咖啡禮盒",
+        features: "三款單品豆組合，附風味卡；適合送禮",
+        price: "NT$1,180 / 組",
+        offers: "節慶預購免運；可加購禮袋",
+        delivery: "節日前建議提早 5–7 個工作天下單",
+        storage: "未開封請陰涼保存；開封後分別密封",
+        faqs: [
+          { q: "可以指定口味嗎？", a: "本禮盒為烘焙師精選的最佳風味組合，囊括了三款不同產區與處理法的單品咖啡豆。如需特殊調整，可在下單時留言，我們會盡可能滿足您的喜好！" },
+          { q: "可寫祝福卡嗎？", a: "可以的！我們提供代寫祝福賀卡服務，您可以在結帳時的備註欄留下祝福內容，我們會安排精美的手寫小卡隨貨寄出。" },
+          { q: "多久會到？", a: "由於禮盒在節節日前夕需求量大，我們一般會在下單後的 2-4 個工作天發貨，建議您提早 5–7 天訂購最為保險。" }
+        ],
+        tone: "禮貌、細緻、重視送禮情境",
+        st_match: "送禮節慶情境、強調手寫卡片、配送貼心叮嚀等細節。"
+      }
+    ];
+
+    // App State Variables
+    let currentSelectedId = 1;
+    let selectedChannel = 'LINE'; // Default
+
+    // Initialize application
+    window.onload = function() {
+      renderProductList();
+      selectProduct(1);
+      
+      // Setup Lucide Icons
+      lucide.createIcons();
+
+      // Setup Time Radios Style click listeners
+      const timeRadios = document.querySelectorAll('input[name="timeElapsed"]');
+      timeRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+          updateTimeLabelStyles();
+          generateAICopywriting();
+        });
+      });
+      
+      // Update checkbox listener
+      document.getElementById('includePromo').addEventListener('change', generateAICopywriting);
+      document.getElementById('msgStyle').addEventListener('change', generateAICopywriting);
+      document.getElementById('custName').addEventListener('input', generateAICopywriting);
+    };
+
+    // Render left side product switcher
+    function renderProductList() {
+      const container = document.getElementById('productList');
+      container.innerHTML = '';
+
+      coffeeProducts.forEach(product => {
+        const btn = document.createElement('button');
+        btn.id = `prod-btn-${product.id}`;
+        btn.className = `w-full text-left p-3 rounded-xl border transition-all duration-200 flex flex-col gap-1 hover:border-[#8D6E63] hover:bg-[#FAF6F0] group ${
+          product.id === currentSelectedId ? 'border-[#8D6E63] bg-[#EFEBE9] font-semibold' : 'border-gray-100 bg-white'
+        }`;
+        
+        btn.onclick = () => selectProduct(product.id);
+
+        btn.innerHTML = `
+          <div class="flex justify-between items-start w-full">
+            <span class="text-xs text-gray-400 font-mono">No.0${product.id}</span>
+            <span class="text-[10px] bg-[#D7CCC8] text-[#5D4037] px-1.5 py-0.5 rounded font-medium opacity-85 group-hover:opacity-100">
+              ${product.price.split(' ')[0]}
+            </span>
+          </div>
+          <p class="text-xs md:text-sm font-bold text-[#3E2723] group-hover:text-[#5D4037] truncate w-full">
+            ${product.name}
+          </p>
+          <p class="text-[10px] text-gray-500 line-clamp-1">
+            ${product.features}
+          </p>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    // Handle switching product
+    function selectProduct(id) {
+      // Remove previous active state styling
+      const prevActive = document.getElementById(`prod-btn-${currentSelectedId}`);
+      if (prevActive) {
+        prevActive.className = prevActive.className.replace('border-[#8D6E63] bg-[#EFEBE9] font-semibold', 'border-gray-100 bg-white');
+      }
+
+      currentSelectedId = id;
+
+      // Add active state styling to new selected
+      const currentActive = document.getElementById(`prod-btn-${id}`);
+      if (currentActive) {
+        currentActive.className = currentActive.className.replace('border-gray-100 bg-white', 'border-[#8D6E63] bg-[#EFEBE9] font-semibold');
+      }
+
+      const product = coffeeProducts.find(p => p.id === id);
+      if (!product) return;
+
+      // Update Detail Card (With Safe Check or "請補充資料" if missing)
+      document.getElementById('pName').innerText = product.name || "請補充資料";
+      document.getElementById('pPrice').innerText = product.price || "請補充資料";
+      document.getElementById('pFeatures').innerText = product.features || "請補充資料";
+      document.getElementById('pOffers').innerText = product.offers || "請補充資料";
+      document.getElementById('pDelivery').innerText = product.delivery || "請補充資料";
+      document.getElementById('pStorage').innerText = product.storage || "請補充資料";
+      document.getElementById('pTone').innerText = product.tone || "請補充資料";
+
+      // Update FAQ Section Title
+      document.getElementById('faqMatchStatus').innerText = `針對：${product.name}`;
+
+      // Populate FAQ matrix table
+      const faqBody = document.getElementById('faqTableBody');
+      faqBody.innerHTML = '';
+      
+      if (product.faqs && product.faqs.length > 0) {
+        product.faqs.forEach((faq, index) => {
+          const row = document.createElement('tr');
+          row.className = "hover:bg-amber-50/40 transition-colors";
+          row.innerHTML = `
+            <td class="p-3 font-semibold text-[#5D4037]">
+              <div class="flex items-start gap-1">
+                <span class="text-amber-700">Q${index+1}:</span>
+                <span>${faq.q}</span>
+              </div>
+            </td>
+            <td class="p-3 text-xs leading-relaxed text-[#3E2723]">
+              ${faq.a}
+            </td>
+            <td class="p-3 text-center">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100 text-emerald-800">
+                <i data-lucide="check-circle" class="w-3 h-3 mr-0.5"></i> 適合
+              </span>
+            </td>
+            <td class="p-3">
+              <div class="text-[11px] text-gray-500">
+                <div class="flex items-center gap-0.5 text-orange-700 font-semibold mb-0.5">
+                  <i data-lucide="alert-circle" class="w-3 h-3"></i> 詢問變更/客製
+                </div>
+                當顧客詢問磨粉刻度或寄送急單時介入
+              </div>
+            </td>
+            <td class="p-3 text-xs text-gray-500 italic">
+              ${product.storage}
+            </td>
+          `;
+          faqBody.appendChild(row);
+        });
+      } else {
+        // Fallback row if no FAQs provided
+        faqBody.innerHTML = `
+          <tr>
+            <td colspan="5" class="p-4 text-center text-gray-400">請補充資料 (本商品無 FAQ)</td>
+          </tr>
+        `;
+      }
+      
+      lucide.createIcons();
+      updateTimeLabelStyles();
+      generateAICopywriting();
+    }
+
+    // Toggle styling on the time selectors
+    function updateTimeLabelStyles() {
+      const selectedRadio = document.querySelector('input[name="timeElapsed"]:checked');
+      if (!selectedRadio) return;
+      
+      const values = ['30m', '3h', '24h', '48h'];
+      values.forEach(val => {
+        const lbl = document.getElementById(`label-time-${val}`);
+        if (!lbl) return;
+        lbl.classList.remove('border-[#8D6E63]', 'bg-[#FBE9E7]', 'shadow-sm');
+        lbl.classList.add('border-[#E0D8D0]', 'bg-white');
+      });
+
+      const activeLbl = document.getElementById(`label-time-${selectedRadio.value}`);
+      if (activeLbl) {
+        activeLbl.classList.remove('border-[#E0D8D0]', 'bg-white');
+        activeLbl.classList.add('border-[#8D6E63]', 'bg-[#FBE9E7]', 'shadow-sm');
+      }
+    }
+
+    // Channel Quick Selector Handler
+    function setChannel(channel) {
+      selectedChannel = channel;
+      
+      // Reset classes
+      const channels = ['Line', 'Email', 'Sms'];
+      channels.forEach(ch => {
+        const btn = document.getElementById(`btnChannel${ch}`);
+        btn.className = "py-2 text-xs font-semibold rounded-lg border border-[#E0D8D0] text-gray-600 hover:bg-[#FAF6F0] flex flex-col items-center justify-center gap-1";
+      });
+
+      // Highlight active
+      const activeBtn = document.getElementById(`btnChannel${channel.charAt(0).toUpperCase() + channel.slice(1).toLowerCase()}`);
+      if (channel === 'LINE') {
+        activeBtn.className = "py-2 text-xs font-semibold rounded-lg border border-emerald-500 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 flex flex-col items-center justify-center gap-1";
+        document.getElementById('simulatorChannelBadge').innerText = "LINE PREVIEW";
+        document.getElementById('simulatorChannelBadge').className = "text-[10px] font-bold text-white px-2 py-0.5 rounded-full bg-emerald-500";
+        switchTab('tabLine');
+      } else if (channel === 'Email') {
+        activeBtn.className = "py-2 text-xs font-semibold rounded-lg border border-blue-500 text-blue-700 bg-blue-50 hover:bg-blue-100 flex flex-col items-center justify-center gap-1";
+        document.getElementById('simulatorChannelBadge').innerText = "EMAIL PREVIEW";
+        document.getElementById('simulatorChannelBadge').className = "text-[10px] font-bold text-white px-2 py-0.5 rounded-full bg-blue-500";
+        switchTab('tabEmail');
+      } else if (channel === 'SMS') {
+        activeBtn.className = "py-2 text-xs font-semibold rounded-lg border border-indigo-500 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 flex flex-col items-center justify-center gap-1";
+        document.getElementById('simulatorChannelBadge').innerText = "SMS PREVIEW";
+        document.getElementById('simulatorChannelBadge').className = "text-[10px] font-bold text-white px-2 py-0.5 rounded-full bg-indigo-500";
+        switchTab('tabSms');
+      }
+
+      // Sync simulator view
+      document.getElementById('previewLine').classList.add('hidden');
+      document.getElementById('previewEmail').classList.add('hidden');
+      document.getElementById('previewSms').classList.add('hidden');
+
+      if (channel === 'LINE') document.getElementById('previewLine').classList.remove('hidden');
+      if (channel === 'Email') document.getElementById('previewEmail').classList.remove('hidden');
+      if (channel === 'SMS') document.getElementById('previewSms').classList.remove('hidden');
+    }
+
+    // Switch between output tabs
+    function switchTab(tabId) {
+      const tabs = ['tabLine', 'tabEmail', 'tabSms', 'tabFaq'];
+      tabs.forEach(t => {
+        document.getElementById(t).classList.add('hidden');
+        
+        // Tab button formatting reset
+        const tabBtn = document.getElementById('btnTab' + t.charAt(3).toUpperCase() + t.slice(4));
+        if (tabBtn) {
+          tabBtn.className = "px-3 py-2 text-gray-500 hover:text-[#8D6E63] outline-none";
+        }
+      });
+
+      document.getElementById(tabId).classList.remove('hidden');
+      const activeBtn = document.getElementById('btnTab' + tabId.charAt(3).toUpperCase() + tabId.slice(4));
+      if (activeBtn) {
+        activeBtn.className = "px-3 py-2 text-[#8D6E63] border-b-2 border-[#8D6E63] font-bold outline-none";
+      }
+    }
+
+    // Core AI Copywriting Rules Engine
+    function generateAICopywriting() {
+      const product = coffeeProducts.find(p => p.id === currentSelectedId);
+      if (!product) return;
+
+      const custNameRaw = document.getElementById('custName').value.trim();
+      const nameTag = custNameRaw ? `${custNameRaw} 您好` : "親愛的咖啡愛好者 您好";
+      const nameShort = custNameRaw ? `${custNameRaw}` : "您";
+
+      const timeElapsed = document.querySelector('input[name="timeElapsed"]:checked').value;
+      const includePromo = document.getElementById('includePromo').checked;
+      const msgStyle = document.getElementById('msgStyle').value;
+
+      // Extract specific product details
+      const pName = product.name;
+      const pFeatures = product.features;
+      const pPrice = product.price;
+      const pOffers = includePromo ? product.offers : "敬請隨時關注賣場最新資訊";
+      const pDelivery = product.delivery;
+      const pStorage = product.storage;
+      const tone = product.tone;
+      
+      // FAQ first item for time 3h
+      const faqSnippet = product.faqs && product.faqs.length > 0 ? `🧐 常客熱問「${product.faqs[0].q}」：👉 ${product.faqs[0].a}` : '';
+
+      // Define standard structures
+      let lineOutput = "";
+      let emailSubject = "";
+      let emailBody = "";
+      let smsOutput = "";
+      let faqSupport = "";
+
+      // ----------------------------------------------------
+      // RULE 1: Time Elapsed is "30 Minutes" (Gentle reminder, non-pushy)
+      // ----------------------------------------------------
+      if (timeElapsed === "30m") {
+        lineOutput = `☕ ${nameShort}好！剛剛挑選的「${pName}」還在購物車等著您唷～\n我們已為您保留商品！這款手作風味極受歡迎，若您有任何沖煮、配送上的疑問，歡迎隨時回傳訊息，客服小編會立即為您解答喔！`;
+        
+        emailSubject = `☕【好咖啡電商】貼心提醒：您選購的「${pName}」還在購物車等您唷！`;
+        emailBody = `${nameTag}：\n\n感謝您造訪我們的咖啡工坊！\n我們注意到您剛剛將優質的「${pName}」加入購物車，但可能因為忙碌還沒來得及完成結帳。\n\n我們已經為您妥善打包並暫時保留，讓您隨時可以帶走新鮮烘焙好滋味。\n\n💡 商品特徵速覽：\n👉 ${pFeatures}\n\n如有任何配送或沖煮刻度疑問，歡迎直接回信，我們隨時為您服務。祝您今天有個美好香醇的一天！`;
+        
+        smsOutput = `【好咖啡電商】${nameShort}好，您挑選的「${pName}」尚未結帳，我們已為您保留商品！若忙碌中錯過可點擊 ${window.location.host ? 'coffee.shop/cart' : 'https://coffee.shop/cart'} 輕鬆完成。`;
+        
+        faqSupport = `【30分鐘自動跟進回覆策略】\n這款「${pName}」目前尚有庫存。對於剛加入購物車 30 分鐘的顧客，我們不強推優惠或促購，避免造成壓力。語氣為「${tone}」。`;
+      }
+
+      // ----------------------------------------------------
+      // RULE 2: Time Elapsed is "3 Hours" (Feature-driven & FAQ focused)
+      // ----------------------------------------------------
+      else if (timeElapsed === "3h") {
+        lineOutput = `☕ ${nameShort}好！還在猶豫「${pName}」嗎？\n\n這款商品主打：${pFeatures}\n\n${faqSnippet ? faqSnippet + '\n' : ''}\n新鮮接單精心出貨，點擊一鍵結帳，讓我們把香醇送到家吧！`;
+        
+        emailSubject = `💡【好咖啡電商】${pName} 風味手札：您購物車裡的極品秘密！`;
+        emailBody = `${nameTag}：\n\n還在考慮「${pName}」是否符合您的期待嗎？我們整理了這款豆子的關鍵特點，希望能幫助您輕鬆決定！\n\n✨ 風味特色：${pFeatures}\n📅 保存建議：${pStorage}\n\n${faqSnippet ? '🙋 購物車常客熱門問答：\n' + faqSnippet + '\n\n' : ''}新鮮烘焙預計「${pDelivery}」即可為您送出，用一杯好咖啡，開啟您優雅的早晨吧。`;
+        
+        smsOutput = `【好咖啡電商】猶豫「${pName}」嗎？主打「${pFeatures}」，快點擊連結查看風味指南並完成結帳：coffee.shop/cart`;
+        
+        faqSupport = `【3小時風味解析跟進策略】\n顧客可能在猶豫風味、研磨度。我們主動提供 FAQ 引導，重申「${tone}」的語調進行深度溝通。`;
+      }
+
+      // ----------------------------------------------------
+      // RULE 3: Time Elapsed is "24 Hours" (Offers-driven, using strict official word docs)
+      // ----------------------------------------------------
+      else if (timeElapsed === "24h") {
+        const promoPart = includePromo ? `🎁 專屬優惠提醒：本商品適用「${pOffers}」喔！` : "🎁 優惠小叮嚀：歡迎把握今日難得的新鮮烘焙出貨期！";
+        
+        lineOutput = `🎉 ${nameShort}好！您昨天的「${pName}」還在等您呢～\n\n${promoPart}\n\n📦 配送約需 ${pDelivery}。\n現在點擊結帳，讓週末充滿迷人咖啡香！`;
+        
+        emailSubject = `⚡ 限時特惠提醒：您的「${pName}」購物車專屬免運與折扣詳情！`;
+        emailBody = `${nameTag}：\n\n您昨晚加入購物車的精品「${pName}」還在為您妥善保留唷！\n\n${promoPart}\n\n【商品詳細資訊】\n• 售價：${pPrice}\n• 特色：${pFeatures}\n• 保存：${pStorage}\n• 出貨速度：預計 ${pDelivery}\n\n歡迎把握機會，用最適切的價格，帶走最新鮮的精品咖啡！`;
+        
+        smsOutput = `【好咖啡電商】${nameShort}昨日加入的「${pName}」還在等您！本商品適用優惠：${pOffers}。點此帶走美味：coffee.shop/cart`;
+        
+        faqSupport = `【24小時優惠喚醒策略】\n在此階段適度加入原廠規範優惠「${pOffers}」，且不虛構庫存，維持「${tone}」專業。`;
+      }
+
+      // ----------------------------------------------------
+      // RULE 4: Time Elapsed is "48 Hours" (Last call, extremely gentle & check options)
+      // ----------------------------------------------------
+      else if (timeElapsed === "48h") {
+        lineOutput = `🌱 ${nameShort}好，這是關於「${pName}」的最後結帳保留通知。\n\n如果這款風味可能不全然契合您的需要，也非常推薦您私訊客服，由我們的烘焙師為您一對一推薦唷！\n期待下次有機會能為您服務！☕`;
+        
+        emailSubject = `🌱【好咖啡電商】祝您順心：您的購物車即將清空，我們非常期待能與您聊聊`;
+        emailBody = `${nameTag}：\n\n謝謝您前天將「${pName}」加入購物車。\n我們的購物車保留系統即將在晚點為您自動清空該品項，方便釋出給其他需要的客人。\n\n我們深知每個人對於酸度、焙度以及風味都有獨特的喜好，如果您還在猶豫這款是否適合自己，不妨直接回信給我們的咖啡師，我們將非常樂意為您提供客製化推薦！\n\n再次感謝您，祝您生活愉快！`;
+        
+        smsOutput = `【好咖啡電商】${nameShort}好，您保留的「${pName}」將釋出。若有任何焙度、風味疑問歡迎隨時回傳私訊，我們將親切為您解答。`;
+        
+        faqSupport = `【48小時終期釋出與多元推薦策略】\n採取無壓力退場機制。若不買這款，也貼心引導至一對一推薦，這正是「${tone}」的品牌極致展現。`;
+      }
+
+      // Customize style override if user requested custom styling dropdown
+      if (msgStyle === "features") {
+        lineOutput = "💡【精選風味特點】\n" + lineOutput;
+        emailSubject = "💡 精選咖啡香：" + emailSubject;
+      } else if (msgStyle === "promo") {
+        lineOutput = "🎉【特惠資訊附上】\n" + lineOutput + `\n✨ 本品限時優惠：${pOffers}`;
+        emailSubject = "🔥 限時優惠好康 ☕ " + emailSubject;
+      } else if (msgStyle === "lastCall") {
+        lineOutput = "⏰【最後結帳提醒】\n" + lineOutput;
+      }
+
+      // Populate text areas
+      document.getElementById('lineText').value = lineOutput;
+      document.getElementById('emailSubject').value = emailSubject;
+      document.getElementById('emailBody').value = emailBody;
+      document.getElementById('smsText').value = smsOutput;
+      document.getElementById('faqSupportText').value = faqSupport;
+
+      // Update Simulated device screens
+      document.getElementById('simLineText').innerText = lineOutput;
+      document.getElementById('simEmailSubject').innerText = emailSubject;
+      document.getElementById('simEmailBody').innerText = emailBody;
+      document.getElementById('simSmsText').innerText = smsOutput;
+
+      // Trigger standard simulator view syncing based on active channel
+      setChannel(selectedChannel);
+    }
+
+    // Modern browser copying function
+    function copyToClipboard(elementId, successLabelId) {
+      const copyText = document.getElementById(elementId);
+      
+      // select the text field
+      copyText.select();
+      copyText.setSelectionRange(0, 99999); // For mobile devices
+
+      try {
+        // Fallback for iFrame restrictions
+        document.execCommand('copy');
+        
+        const successLabel = document.getElementById(successLabelId);
+        const originalText = successLabel.innerText;
+        successLabel.innerText = "已複製！✓";
+        successLabel.classList.add('text-green-600', 'font-bold');
+        
+        setTimeout(() => {
+          successLabel.innerText = originalText;
+          successLabel.classList.remove('text-green-600', 'font-bold');
+        }, 1800);
+      } catch (err) {
+        console.error('複製失敗: ', err);
+      }
+    }
+  </script>
+</body>
+</html>
